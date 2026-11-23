@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:tshare_flutter/core/constants/app_constants.dart';
+import 'package:tshare_flutter/core/utils/network_info.dart';
 import 'package:tshare_flutter/data/models/file_item.dart';
 import 'package:tshare_flutter/data/services/lan_file_server.dart';
 import 'package:tshare_flutter/data/services/transfer_receiver.dart';
@@ -207,6 +208,51 @@ void main() {
       client.close();
       await server.stop();
       expect(server.isRunning, isFalse);
+    });
+
+    test('Rejects path traversal in download requests', () async {
+      final server = LanFileServerService();
+      const port = 52206;
+      server.port = port;
+      server.sharedFolder = shareDir.path;
+      final started = await server.start();
+      expect(started, isTrue);
+
+      final client = HttpClient();
+
+      // Test path traversal with ..
+      final dlReq = await client.getUrl(Uri.parse('http://127.0.0.1:$port/api/download?file=../../etc/passwd'));
+      final dlRes = await dlReq.close();
+      expect(dlRes.statusCode, equals(400));
+
+      // Test path traversal with slashes
+      final slashReq = await client.getUrl(Uri.parse('http://127.0.0.1:$port/api/download?file=subdir/secret.txt'));
+      final slashRes = await slashReq.close();
+      expect(slashRes.statusCode, equals(400));
+
+      // Test empty file parameter
+      final emptyReq = await client.getUrl(Uri.parse('http://127.0.0.1:$port/api/download?file='));
+      final emptyRes = await emptyReq.close();
+      expect(emptyRes.statusCode, equals(400));
+
+      client.close();
+      await server.stop();
+    });
+  });
+
+  group('NetworkInfo Tests', () {
+    test('isValidIpv4 accurately validates IPv4 addresses', () {
+      expect(NetworkInfo.isValidIpv4('127.0.0.1'), isTrue);
+      expect(NetworkInfo.isValidIpv4('192.168.1.1'), isTrue);
+      expect(NetworkInfo.isValidIpv4('10.0.0.1'), isTrue);
+      expect(NetworkInfo.isValidIpv4('  172.16.0.5  '), isTrue);
+
+      expect(NetworkInfo.isValidIpv4(''), isFalse);
+      expect(NetworkInfo.isValidIpv4('256.0.0.1'), isFalse);
+      expect(NetworkInfo.isValidIpv4('192.168.1'), isFalse);
+      expect(NetworkInfo.isValidIpv4('192.168.1.1.1'), isFalse);
+      expect(NetworkInfo.isValidIpv4('localhost'), isFalse);
+      expect(NetworkInfo.isValidIpv4('::1'), isFalse);
     });
   });
 }

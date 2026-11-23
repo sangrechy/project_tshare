@@ -31,4 +31,12 @@ class NetworkInfo {
     } catch (_) {}
     return '127.0.0.1';
   }
+
+  /// Validates whether the given string is a syntactically correct IPv4 address
+  static bool isValidIpv4(String ip) {
+    final trimmed = ip.trim();
+    if (trimmed.isEmpty) return false;
+    final parsed = InternetAddress.tryParse(trimmed);
+    return parsed != null && parsed.type == InternetAddressType.IPv4;
+  }
 }

@@ -15,10 +15,12 @@ class PeerDiscoveryService {
 
   bool _isRunning = false;
   bool get isRunning => _isRunning;
+  int _currentTcpPort = AppConstants.defaultPort;
 
   Future<void> start({int tcpPort = AppConstants.defaultPort}) async {
     if (_isRunning) return;
     _isRunning = true;
+    _currentTcpPort = tcpPort;
 
     try {
       _socket = await RawDatagramSocket.bind(
@@ -87,6 +89,11 @@ class PeerDiscoveryService {
       final peerName = json['hostname'] as String? ?? 'Peer';
       final peerPort = json['port'] as int? ?? AppConstants.defaultPort;
 
+      // Filter out self-broadcast beacons
+      if (peerName == Platform.localHostname && peerPort == _currentTcpPort) {
+        return;
+      }
+
       // Determine medium
       String medium = 'wifi';
       if (senderIp.startsWith('192.168.123.') || senderIp.startsWith('169.254.')) {
@@ -127,5 +134,10 @@ class PeerDiscoveryService {
     _socket?.close();
     _socket = null;
     _peers.clear();
+  }
+
+  void dispose() {
+    stop();
+    _peerStreamController.close();
   }
 }

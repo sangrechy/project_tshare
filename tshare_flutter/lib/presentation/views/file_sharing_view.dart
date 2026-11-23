@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/network_info.dart';
 import '../viewmodels/app_viewmodel.dart';
 import '../viewmodels/sharing_viewmodel.dart';
 import '../widgets/circular_telemetry_gauge.dart';
@@ -439,7 +440,21 @@ class _FileSharingViewState extends State<FileSharingView> {
                 if (isSend)
                   ElevatedButton.icon(
                     onPressed: isReadyToTransfer
-                        ? () => widget.sharingVm.initiateSendTransfer(hashMode: widget.appVm.defaultHashMode)
+                        ? () {
+                            final targetIp = widget.sharingVm.manualIp.trim().isNotEmpty
+                                ? widget.sharingVm.manualIp.trim()
+                                : (widget.sharingVm.targetDevice?.ip ?? '');
+                            if (!NetworkInfo.isValidIpv4(targetIp)) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Invalid IPv4 address: "$targetIp". Please enter a valid address (e.g. 192.168.1.100 or 127.0.0.1)'),
+                                  backgroundColor: const Color(0xFF222222),
+                                ),
+                              );
+                              return;
+                            }
+                            widget.sharingVm.initiateSendTransfer(hashMode: widget.appVm.defaultHashMode);
+                          }
                         : (hasFiles
                             ? () {
                                 ScaffoldMessenger.of(context).showSnackBar(

@@ -13,6 +13,7 @@ class TransferSender {
   StreamSubscription? _socketSub;
   final BytesBuilder _inBuffer = BytesBuilder();
   Completer<Map<String, dynamic>?>? _pendingJsonCompleter;
+  final List<Map<String, dynamic>> _incomingJsonQueue = [];
   bool _cancelRequested = false;
 
   String status = 'idle'; // idle, connecting, negotiating, streaming, completed, cancelled, error
@@ -116,19 +117,27 @@ class TransferSender {
             try {
               final json = jsonDecode(utf8.decode(payload)) as Map<String, dynamic>;
               if (_pendingJsonCompleter != null && !_pendingJsonCompleter!.isCompleted) {
-                _pendingJsonCompleter!.complete(json);
+                final c = _pendingJsonCompleter!;
+                _pendingJsonCompleter = null;
+                c.complete(json);
+              } else {
+                _incomingJsonQueue.add(json);
               }
             } catch (_) {}
           }
         },
         onError: (err) {
           if (_pendingJsonCompleter != null && !_pendingJsonCompleter!.isCompleted) {
-            _pendingJsonCompleter!.complete(null);
+            final c = _pendingJsonCompleter!;
+            _pendingJsonCompleter = null;
+            c.complete(null);
           }
         },
         onDone: () {
           if (_pendingJsonCompleter != null && !_pendingJsonCompleter!.isCompleted) {
-            _pendingJsonCompleter!.complete(null);
+            final c = _pendingJsonCompleter!;
+            _pendingJsonCompleter = null;
+            c.complete(null);
           }
         },
       );
@@ -317,6 +326,7 @@ class TransferSender {
       _notify();
       return false;
     } finally {
+      _incomingJsonQueue.clear();
       try {
         _socketSub?.cancel();
       } catch (_) {}
@@ -329,6 +339,9 @@ class TransferSender {
   }
 
   Future<Map<String, dynamic>?> _recvJsonPacket({Duration timeout = const Duration(seconds: 15)}) async {
+    if (_incomingJsonQueue.isNotEmpty) {
+      return _incomingJsonQueue.removeAt(0);
+    }
     final completer = Completer<Map<String, dynamic>?>();
     _pendingJsonCompleter = completer;
     return completer.future.timeout(timeout, onTimeout: () {

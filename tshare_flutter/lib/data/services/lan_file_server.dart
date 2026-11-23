@@ -117,10 +117,18 @@ class LanFileServerService {
   }
 
   Future<void> _handleDownload(HttpRequest request) async {
-    final filename = request.uri.queryParameters['file'];
-    if (filename == null || filename.contains('..')) {
+    final rawName = request.uri.queryParameters['file'];
+    if (rawName == null || rawName.trim().isEmpty) {
       request.response.statusCode = HttpStatus.badRequest;
-      request.response.write('Invalid file');
+      request.response.write('Invalid file parameter');
+      await request.response.close();
+      return;
+    }
+
+    final filename = p.basename(rawName);
+    if (filename.isEmpty || filename == '.' || filename == '..' || rawName.contains('/') || rawName.contains(r'\')) {
+      request.response.statusCode = HttpStatus.badRequest;
+      request.response.write('Invalid file path');
       await request.response.close();
       return;
     }
@@ -150,8 +158,9 @@ class LanFileServerService {
       return;
     }
 
-    final filename = request.uri.queryParameters['name'] ?? 'upload_${DateTime.now().millisecondsSinceEpoch}.bin';
-    if (filename.contains('..')) {
+    final rawName = request.uri.queryParameters['name'] ?? 'upload_${DateTime.now().millisecondsSinceEpoch}.bin';
+    final filename = p.basename(rawName);
+    if (filename.isEmpty || filename == '.' || filename == '..' || rawName.contains('/') || rawName.contains(r'\')) {
       _sendJson(request, {'success': false, 'error': 'Invalid file name'}, status: HttpStatus.badRequest);
       return;
     }

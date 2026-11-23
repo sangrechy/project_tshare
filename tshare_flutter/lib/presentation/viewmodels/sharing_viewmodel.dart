@@ -75,7 +75,7 @@ class SharingViewModel extends ChangeNotifier {
     _receiverSub?.cancel();
     _discoverySub?.cancel();
     _cpuTicker?.cancel();
-    discovery.stop();
+    discovery.dispose();
     receiver.stopServer();
     super.dispose();
   }
