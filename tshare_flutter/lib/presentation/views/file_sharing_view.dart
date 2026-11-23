@@ -126,14 +126,19 @@ class _FileSharingViewState extends State<FileSharingView> {
             Container(
               constraints: const BoxConstraints(maxWidth: 960),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              decoration: BoxDecoration(
-                color: AppTheme.themeCardBg,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.themeCardBorder),
-              ),
+              decoration: AppTheme.cardDecoration(),
               child: Row(
                 children: [
-                  const Icon(Icons.tune_rounded, color: Colors.white, size: 20),
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppTheme.themeInnerBoxBg,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppTheme.themeCardBorder),
+                    ),
+                    child: const Icon(Icons.tune_rounded, color: Colors.white, size: 20),
+                  ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -169,7 +174,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                       backgroundColor: Colors.white,
                       foregroundColor: Colors.black,
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       elevation: 0,
                       textStyle: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.5),
                     ),
@@ -188,14 +193,7 @@ class _FileSharingViewState extends State<FileSharingView> {
     return Container(
       constraints: const BoxConstraints(maxWidth: 280),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppTheme.themeCardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.themeCardBorder),
-        boxShadow: const [
-          BoxShadow(color: Colors.black45, blurRadius: 10, offset: Offset(0, 4)),
-        ],
-      ),
+      decoration: AppTheme.cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -215,12 +213,8 @@ class _FileSharingViewState extends State<FileSharingView> {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C1C),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0x33FFFFFF)),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: AppTheme.pillDecoration(radius: 6),
                 child: const Text('LEFT', style: TextStyle(fontSize: 9, color: Color(0xFFAAAAAA), fontWeight: FontWeight.w700)),
               ),
             ],
@@ -273,14 +267,7 @@ class _FileSharingViewState extends State<FileSharingView> {
     return Container(
       constraints: const BoxConstraints(maxWidth: 280),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppTheme.themeCardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.themeCardBorder),
-        boxShadow: const [
-          BoxShadow(color: Colors.black45, blurRadius: 10, offset: Offset(0, 4)),
-        ],
-      ),
+      decoration: AppTheme.cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -300,12 +287,8 @@ class _FileSharingViewState extends State<FileSharingView> {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C1C),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0x33FFFFFF)),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: AppTheme.pillDecoration(radius: 6),
                 child: const Text('RIGHT', style: TextStyle(fontSize: 9, color: Color(0xFFAAAAAA), fontWeight: FontWeight.w700)),
               ),
             ],
@@ -352,23 +335,23 @@ class _FileSharingViewState extends State<FileSharingView> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(14),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: isSelected ? AppTheme.themeCardBgElevated : AppTheme.themeInnerBoxBg,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isSelected ? Colors.white : AppTheme.themeInnerBoxBorder,
-            width: isSelected ? 1.5 : 1,
+            width: isSelected ? 1.5 : 1.0,
           ),
         ),
         child: Row(
           children: [
             Container(
-              width: 22,
-              height: 22,
+              width: 24,
+              height: 24,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: isSelected ? Colors.white : const Color(0xFF1E1E1E),
@@ -430,82 +413,90 @@ class _FileSharingViewState extends State<FileSharingView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header Bar
-          Row(
-            children: [
-              IconButton(
-                onPressed: () => widget.sharingVm.resetToRotary(),
-                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                tooltip: 'Back to Rotary Selector',
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('DEVICE CONNECTION', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)),
-                  Text(
-                    'Active Mode: ${widget.sharingVm.selectedAction}  •  Medium: ${widget.sharingVm.selectedConnection}',
-                    style: const TextStyle(fontSize: 12, color: AppTheme.themeTextSecondary, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              if (isSend)
-                ElevatedButton.icon(
-                  onPressed: isReadyToTransfer
-                      ? () => widget.sharingVm.initiateSendTransfer(hashMode: widget.appVm.defaultHashMode)
-                      : (hasFiles
-                          ? () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Please enter a Target IP address (or click USE 127.0.0.1 for loopback test)'),
-                                  backgroundColor: Color(0xFF222222),
-                                ),
-                              );
-                            }
-                          : () {
-                              widget.sharingVm.addTestPayload();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Added sample test file. Enter Target IP or click USE 127.0.0.1 to transfer!'),
-                                  backgroundColor: Color(0xFF222222),
-                                ),
-                              );
-                            }),
-                  icon: Icon(
-                    Icons.send_rounded,
-                    size: 16,
-                    color: isReadyToTransfer ? Colors.black : Colors.white,
-                  ),
-                  label: Text(
-                    isReadyToTransfer
-                        ? 'START TRANSFER (${widget.sharingVm.selectedFiles.length} item${widget.sharingVm.selectedFiles.length == 1 ? '' : 's'})'
-                        : (!hasFiles ? '+ ADD SAMPLE FILE & TEST' : 'ENTER TARGET IP'),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isReadyToTransfer ? Colors.white : const Color(0xFF242424),
-                    foregroundColor: isReadyToTransfer ? Colors.black : Colors.white,
-                    side: isReadyToTransfer ? BorderSide.none : const BorderSide(color: Color(0x33FFFFFF)),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                )
-              else
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF141414),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.white),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.radio_button_checked, size: 14, color: Colors.white),
-                      SizedBox(width: 8),
-                      Text('RECEIVER LISTENING', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
-                    ],
-                  ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            decoration: AppTheme.cardDecoration(),
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: () => widget.sharingVm.resetToRotary(),
+                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                  tooltip: 'Back to Rotary Selector',
                 ),
-            ],
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('DEVICE CONNECTION', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Active Mode: ${widget.sharingVm.selectedAction}  •  Medium: ${widget.sharingVm.selectedConnection}',
+                      style: const TextStyle(fontSize: 11.5, color: AppTheme.themeTextSecondary, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                if (isSend)
+                  ElevatedButton.icon(
+                    onPressed: isReadyToTransfer
+                        ? () => widget.sharingVm.initiateSendTransfer(hashMode: widget.appVm.defaultHashMode)
+                        : (hasFiles
+                            ? () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Please enter a Target IP address (or click USE 127.0.0.1 for loopback test)'),
+                                    backgroundColor: Color(0xFF222222),
+                                  ),
+                                );
+                              }
+                            : () {
+                                widget.sharingVm.addTestPayload();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Added sample test file. Enter Target IP or click USE 127.0.0.1 to transfer!'),
+                                    backgroundColor: Color(0xFF222222),
+                                  ),
+                                );
+                              }),
+                    icon: Icon(
+                      Icons.send_rounded,
+                      size: 16,
+                      color: isReadyToTransfer ? Colors.black : Colors.white,
+                    ),
+                    label: Text(
+                      isReadyToTransfer
+                          ? 'START TRANSFER (${widget.sharingVm.selectedFiles.length} item${widget.sharingVm.selectedFiles.length == 1 ? '' : 's'})'
+                          : (!hasFiles ? '+ ADD SAMPLE FILE & TEST' : 'ENTER TARGET IP'),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isReadyToTransfer ? Colors.white : const Color(0xFF242424),
+                      foregroundColor: isReadyToTransfer ? Colors.black : Colors.white,
+                      side: isReadyToTransfer ? BorderSide.none : const BorderSide(color: Color(0x33FFFFFF)),
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: AppTheme.innerBoxDecoration(radius: 10),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppTheme.themeAccentGreen,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text('RECEIVER LISTENING', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
 
           const SizedBox(height: 20),
@@ -515,13 +506,8 @@ class _FileSharingViewState extends State<FileSharingView> {
             Container(
               margin: const EdgeInsets.only(bottom: 20),
               padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppTheme.themeCardBgElevated,
-                borderRadius: BorderRadius.circular(14),
+              decoration: AppTheme.cardDecoration().copyWith(
                 border: Border.all(color: Colors.white, width: 1.5),
-                boxShadow: const [
-                  BoxShadow(color: Colors.black54, blurRadius: 16),
-                ],
               ),
               child: Row(
                 children: [
@@ -548,6 +534,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFFCCCCCC),
                       side: const BorderSide(color: Color(0x28FFFFFF)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     child: const Text('DECLINE'),
                   ),
@@ -557,7 +544,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     child: const Text('ACCEPT TRANSFER', style: TextStyle(fontWeight: FontWeight.w800)),
                   ),
@@ -576,11 +563,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                     // Manual Connect Box
                     Container(
                       padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppTheme.themeCardBg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppTheme.themeCardBorder),
-                      ),
+                      decoration: AppTheme.cardDecoration(),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -612,11 +595,11 @@ class _FileSharingViewState extends State<FileSharingView> {
                                     filled: true,
                                     fillColor: AppTheme.themeTextFieldBg,
                                     enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(12),
                                       borderSide: const BorderSide(color: AppTheme.themeTextFieldBorder),
                                     ),
                                     focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(12),
                                       borderSide: const BorderSide(color: Colors.white),
                                     ),
                                   ),
@@ -636,11 +619,11 @@ class _FileSharingViewState extends State<FileSharingView> {
                                     filled: true,
                                     fillColor: AppTheme.themeTextFieldBg,
                                     enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(12),
                                       borderSide: const BorderSide(color: AppTheme.themeTextFieldBorder),
                                     ),
                                     focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(12),
                                       borderSide: const BorderSide(color: Colors.white),
                                     ),
                                   ),
@@ -662,7 +645,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: Colors.white,
                                   side: const BorderSide(color: Color(0x33FFFFFF)),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -685,11 +668,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                     // Auto Find Devices Box
                     Container(
                       padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppTheme.themeCardBg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppTheme.themeCardBorder),
-                      ),
+                      decoration: AppTheme.cardDecoration(),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -727,42 +706,46 @@ class _FileSharingViewState extends State<FileSharingView> {
                             Container(
                               padding: const EdgeInsets.symmetric(vertical: 24),
                               alignment: Alignment.center,
+                              decoration: AppTheme.innerBoxDecoration(),
                               child: Text(
                                 widget.sharingVm.isAutoDiscovering ? 'Searching for devices on LAN...' : 'No devices discovered. Tap SEARCH PEERS or use Target IP above.',
                                 style: const TextStyle(color: AppTheme.themeTextMuted, fontSize: 12),
                               ),
                             )
                           else
-                            ListView.separated(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: widget.sharingVm.discoveredDevices.length,
-                              separatorBuilder: (_, _) => const Divider(color: AppTheme.themeCardBorder, height: 1),
-                              itemBuilder: (context, idx) {
-                                final dev = widget.sharingVm.discoveredDevices[idx];
-                                final isSelected = widget.sharingVm.targetDevice?.ip == dev.ip;
+                            Container(
+                              decoration: AppTheme.innerBoxDecoration(),
+                              child: ListView.separated(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: widget.sharingVm.discoveredDevices.length,
+                                separatorBuilder: (_, _) => const Divider(color: AppTheme.themeCardBorder, height: 1),
+                                itemBuilder: (context, idx) {
+                                  final dev = widget.sharingVm.discoveredDevices[idx];
+                                  final isSelected = widget.sharingVm.targetDevice?.ip == dev.ip;
 
-                                return ListTile(
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  leading: const Icon(Icons.laptop_chromebook_rounded, color: Colors.white),
-                                  title: Text(dev.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white)),
-                                  subtitle: Text('${dev.ip}:${dev.port} • ${dev.medium.toUpperCase()}', style: const TextStyle(fontSize: 11, color: AppTheme.themeTextSecondary)),
-                                  trailing: ElevatedButton(
-                                    onPressed: () {
-                                      _ipController.text = dev.ip;
-                                      widget.sharingVm.selectDevice(dev);
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: isSelected ? Colors.white : const Color(0xFF161616),
-                                      foregroundColor: isSelected ? Colors.black : Colors.white,
-                                      side: isSelected ? BorderSide.none : const BorderSide(color: Color(0x28FFFFFF)),
-                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                  return ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                    leading: const Icon(Icons.laptop_chromebook_rounded, color: Colors.white),
+                                    title: Text(dev.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white)),
+                                    subtitle: Text('${dev.ip}:${dev.port} • ${dev.medium.toUpperCase()}', style: const TextStyle(fontSize: 11, color: AppTheme.themeTextSecondary)),
+                                    trailing: ElevatedButton(
+                                      onPressed: () {
+                                        _ipController.text = dev.ip;
+                                        widget.sharingVm.selectDevice(dev);
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: isSelected ? Colors.white : const Color(0xFF161616),
+                                        foregroundColor: isSelected ? Colors.black : Colors.white,
+                                        side: isSelected ? BorderSide.none : const BorderSide(color: Color(0x28FFFFFF)),
+                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      ),
+                                      child: Text(isSelected ? 'SELECTED' : 'SELECT', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                                     ),
-                                    child: Text(isSelected ? 'SELECTED' : 'SELECT', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                                  ),
-                                );
-                              },
+                                  );
+                                },
+                              ),
                             ),
                         ],
                       ),
@@ -779,11 +762,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                 child: isSend
                     ? Container(
                         padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: AppTheme.themeCardBg,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.themeCardBorder),
-                        ),
+                        decoration: AppTheme.cardDecoration(),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -803,7 +782,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     side: const BorderSide(color: Color(0x28FFFFFF)),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -814,7 +793,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     side: const BorderSide(color: Color(0x28FFFFFF)),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -834,7 +813,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                                     backgroundColor: Colors.white,
                                     foregroundColor: Colors.black,
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                   ),
                                 ),
                               ],
@@ -857,11 +836,11 @@ class _FileSharingViewState extends State<FileSharingView> {
                                       filled: true,
                                       fillColor: AppTheme.themeTextFieldBg,
                                       enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(10),
                                         borderSide: const BorderSide(color: AppTheme.themeTextFieldBorder),
                                       ),
                                       focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(10),
                                         borderSide: const BorderSide(color: Colors.white),
                                       ),
                                     ),
@@ -891,7 +870,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                                     foregroundColor: Colors.white,
                                     side: const BorderSide(color: Colors.white),
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                   ),
                                   child: const Text('ADD PATH', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                                 ),
@@ -904,10 +883,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                               Container(
                                 height: 200,
                                 alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  border: Border.all(color: AppTheme.themeCardBorder, style: BorderStyle.solid),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
+                                decoration: AppTheme.innerBoxDecoration(),
                                 child: const Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -921,11 +897,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                             else
                               Container(
                                 height: 200,
-                                decoration: BoxDecoration(
-                                  color: AppTheme.themeInnerBoxBg,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: AppTheme.themeInnerBoxBorder),
-                                ),
+                                decoration: AppTheme.innerBoxDecoration(),
                                 child: ListView.separated(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                   itemCount: widget.sharingVm.selectedFiles.length,
@@ -971,11 +943,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                       )
                     : Container(
                         padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: AppTheme.themeCardBg,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.themeCardBorder),
-                        ),
+                        decoration: AppTheme.cardDecoration(),
                         child: Column(
                           children: [
                             const Icon(Icons.cell_tower_rounded, color: Colors.white, size: 48),
@@ -993,11 +961,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                             const SizedBox(height: 20),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: AppTheme.themePillBg,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppTheme.themePillBorder),
-                              ),
+                              decoration: AppTheme.innerBoxDecoration(radius: 10),
                               child: Text(
                                 'Saving to: ${widget.appVm.downloadDirectory}',
                                 style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: Colors.white),
@@ -1007,11 +971,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                             // Receiver Test Simulator
                             Container(
                               padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF141414),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0x28FFFFFF)),
-                              ),
+                              decoration: AppTheme.innerBoxDecoration(),
                               child: Column(
                                 children: [
                                   const Text(
@@ -1032,7 +992,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: Colors.white,
                                       foregroundColor: Colors.black,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                     ),
                                   ),
                                 ],
@@ -1061,18 +1021,16 @@ class _FileSharingViewState extends State<FileSharingView> {
           // Top Transfer Header
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            decoration: BoxDecoration(
-              color: AppTheme.themeCardBg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppTheme.themeCardBorder),
-            ),
+            decoration: AppTheme.cardDecoration(),
             child: Row(
               children: [
                 Icon(
                   widget.sharingVm.isCompleted
                       ? Icons.check_circle_rounded
                       : (widget.sharingVm.isError ? Icons.error_outline_rounded : Icons.sync_rounded),
-                  color: Colors.white,
+                  color: widget.sharingVm.isCompleted
+                      ? AppTheme.themeAccentGreen
+                      : (widget.sharingVm.isError ? AppTheme.themeAccentRed : AppTheme.themeAccentBlue),
                   size: 24,
                 ),
                 const SizedBox(width: 12),
@@ -1086,6 +1044,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                             : (widget.sharingVm.isError ? 'TRANSFER ERROR' : 'TRANSFER IN PROGRESS'),
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white),
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         '${widget.sharingVm.selectedAction} via ${widget.sharingVm.selectedConnection} • Peer: ${widget.sharingVm.peerName} • Integrity: ${widget.sharingVm.activeHashMode.toUpperCase()}',
                         style: const TextStyle(fontSize: 12, color: AppTheme.themeTextSecondary),
@@ -1101,7 +1060,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFFCCCCCC),
                       side: const BorderSide(color: Color(0x28FFFFFF)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                   )
                 else
@@ -1112,7 +1071,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
               ],
@@ -1130,11 +1089,7 @@ class _FileSharingViewState extends State<FileSharingView> {
                 flex: 4,
                 child: Container(
                   padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    color: AppTheme.themeCardBg,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppTheme.themeCardBorder),
-                  ),
+                  decoration: AppTheme.cardDecoration(),
                   child: Column(
                     children: [
                       Row(

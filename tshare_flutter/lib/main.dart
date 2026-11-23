@@ -68,174 +68,253 @@ class _TShareShellState extends State<TShareShell> {
     {'label': 'SETTINGS', 'icon': Icons.settings_rounded},
   ];
 
+  String _getScreenSubtitle(int index) {
+    switch (index) {
+      case 0:
+        return 'User Insights & Activity Hub';
+      case 1:
+        return 'Rotary Transmission Console';
+      case 2:
+        return 'Embedded HTTP LAN Portal';
+      case 3:
+        return 'Cryptographic Bit-for-Bit Audit';
+      case 4:
+      default:
+        return 'Network & Storage Configuration';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([_appVm, _sharingVm, _serverVm, _verifyVm]),
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: AppTheme.bgMain,
-          body: SafeArea(
-            child: Column(
-              children: [
-                // ====================================================
-                // 1. FIXED TOP NAVIGATION BAR
-                // ====================================================
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final isMobile = constraints.maxWidth < 768;
-                    return Container(
-                      height: 64,
-                      decoration: const BoxDecoration(
-                        color: AppTheme.themeTopBarBg,
-                        border: Border(
-                          bottom: BorderSide(color: AppTheme.themeTopBarBorder, width: 1),
+          backgroundColor: AppTheme.themeBgDark,
+          body: Container(
+            decoration: const BoxDecoration(
+              gradient: AppTheme.bgGradient,
+            ),
+            child: SafeArea(
+              child: Column(
+                children: [
+                  // ====================================================
+                  // 1. PINNED FLOATING TOP BAR (DevWidgets Architecture)
+                  // ====================================================
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isMobile = constraints.maxWidth < 768;
+                      return Container(
+                        margin: EdgeInsets.fromLTRB(
+                          isMobile ? 12 : 20,
+                          isMobile ? 10 : 14,
+                          isMobile ? 12 : 20,
+                          8,
                         ),
-                      ),
-                      padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24),
-                      child: Row(
-                        children: [
-                          // Branding & Logo
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(7),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.themeCardBgElevated,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppTheme.themeCardBorder),
-                                ),
-                                child: const Icon(Icons.bolt_rounded, color: AppTheme.themeTextPrimary, size: 20),
-                              ),
-                              if (!isMobile) ...[
-                                const SizedBox(width: 10),
-                                const Text(
-                                  'TSHARE',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 2.0,
-                                    color: AppTheme.themeTextPrimary,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-
-                          SizedBox(width: isMobile ? 12 : 36),
-
-                          // Fixed 5 Top Menus (Scrollable on small screens)
-                          Expanded(
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: List.generate(_navItems.length, (index) {
-                                  final item = _navItems[index];
-                                  final isSelected = _appVm.currentNavIndex == index;
-
-                                  return Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 8),
-                                    child: InkWell(
-                                      onTap: () => _appVm.setNavIndex(index),
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: Container(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: isMobile ? 10 : 16,
-                                          vertical: isMobile ? 8 : 10,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isSelected ? AppTheme.themeCardBgElevated : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(8),
-                                          border: isSelected
-                                              ? Border.all(color: AppTheme.themeCardBorder, width: 1)
-                                              : null,
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              item['icon'] as IconData,
-                                              size: 16,
-                                              color: isSelected ? AppTheme.themeTextPrimary : AppTheme.themeTextSecondary,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              item['label'] as String,
-                                              style: TextStyle(
-                                                fontSize: 12.5,
-                                                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-                                                color: isSelected ? AppTheme.themeTextPrimary : AppTheme.themeTextSecondary,
-                                                letterSpacing: 1.0,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                }),
-                              ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isMobile ? 10 : 14,
+                          vertical: isMobile ? 8 : 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.themeTopBarBg,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppTheme.themeTopBarBorder, width: 1.0),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x66000000),
+                              blurRadius: 16,
+                              offset: Offset(0, 4),
                             ),
-                          ),
-
-                          if (!isMobile) const SizedBox(width: 16),
-
-                          // Right Status Badge
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppTheme.themePillBg,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: AppTheme.themePillBorder),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            // Brand Identity & Dynamic Subtitle
+                            Row(
                               children: [
                                 Container(
-                                  width: 7,
-                                  height: 7,
+                                  width: 36,
+                                  height: 36,
                                   decoration: BoxDecoration(
+                                    color: AppTheme.themeCardBgElevated,
                                     shape: BoxShape.circle,
-                                    color: _sharingVm.isTransferring ? AppTheme.themeTextPrimary : AppTheme.themeTextSecondary,
+                                    border: Border.all(color: AppTheme.themeCardBorder, width: 1.2),
+                                  ),
+                                  child: const Icon(
+                                    Icons.bolt_rounded,
+                                    color: AppTheme.themeTextPrimary,
+                                    size: 20,
                                   ),
                                 ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  _sharingVm.isTransferring ? 'STREAMING' : 'READY',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.8,
-                                    color: _sharingVm.isTransferring ? AppTheme.themeTextPrimary : AppTheme.themeTextSecondary,
+                                const SizedBox(width: 10),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 160),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Text(
+                                        'TSHARE',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 0.5,
+                                          color: AppTheme.themeTextPrimary,
+                                        ),
+                                      ),
+                                      if (!isMobile)
+                                        Text(
+                                          _getScreenSubtitle(_appVm.currentNavIndex),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w500,
+                                            color: AppTheme.themeTextSecondary,
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
 
-                // ====================================================
-                // 2. ACTIVE PAGE CONTENT
-                // ====================================================
-                Expanded(
-                  child: IndexedStack(
-                    index: _appVm.currentNavIndex,
-                    children: [
-                      HomeView(appVm: _appVm, sharingVm: _sharingVm),
-                      FileSharingView(appVm: _appVm, sharingVm: _sharingVm),
-                      FileServerView(serverVm: _serverVm),
-                      VerifyView(verifyVm: _verifyVm),
-                      SettingsView(appVm: _appVm),
-                    ],
+                            const SizedBox(width: 14),
+
+                            // Segmented Navigation Pill Switcher
+                            Expanded(
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                physics: const BouncingScrollPhysics(),
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.themeInnerBoxBg,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: AppTheme.themeInnerBoxBorder, width: 1),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: List.generate(_navItems.length, (index) {
+                                      final item = _navItems[index];
+                                      final isSelected = _appVm.currentNavIndex == index;
+
+                                      return Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                                        child: InkWell(
+                                          onTap: () => _appVm.setNavIndex(index),
+                                          borderRadius: BorderRadius.circular(10),
+                                          child: AnimatedContainer(
+                                            duration: const Duration(milliseconds: 180),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 7,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: isSelected
+                                                  ? AppTheme.themeCardBgElevated
+                                                  : Colors.transparent,
+                                              borderRadius: BorderRadius.circular(10),
+                                              border: isSelected
+                                                  ? Border.all(color: AppTheme.themeCardBorder, width: 1)
+                                                  : Border.all(color: Colors.transparent, width: 1),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  item['icon'] as IconData,
+                                                  size: 15,
+                                                  color: isSelected
+                                                      ? AppTheme.themeTextPrimary
+                                                      : AppTheme.themeTextSecondary,
+                                                ),
+                                                const SizedBox(width: 7),
+                                                Text(
+                                                  item['label'] as String,
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: isSelected
+                                                        ? FontWeight.w800
+                                                        : FontWeight.w600,
+                                                    color: isSelected
+                                                        ? AppTheme.themeTextPrimary
+                                                        : AppTheme.themeTextSecondary,
+                                                    letterSpacing: 0.5,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(width: 12),
+
+                            // Right Status Mini Badge
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: AppTheme.themePillBg,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: AppTheme.themePillBorder),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: _sharingVm.isTransferring
+                                          ? AppTheme.themeAccentGreen
+                                          : AppTheme.themeTextPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 7),
+                                  Text(
+                                    _sharingVm.isTransferring ? 'STREAMING' : 'READY',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.5,
+                                      color: _sharingVm.isTransferring
+                                          ? AppTheme.themeAccentGreen
+                                          : AppTheme.themeTextPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                ),
-              ],
+
+                  // ====================================================
+                  // 2. ACTIVE PAGE CONTENT
+                  // ====================================================
+                  Expanded(
+                    child: IndexedStack(
+                      index: _appVm.currentNavIndex,
+                      children: [
+                        HomeView(appVm: _appVm, sharingVm: _sharingVm),
+                        FileSharingView(appVm: _appVm, sharingVm: _sharingVm),
+                        FileServerView(serverVm: _serverVm),
+                        VerifyView(verifyVm: _verifyVm),
+                        SettingsView(appVm: _appVm),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );

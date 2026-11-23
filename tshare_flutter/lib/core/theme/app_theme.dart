@@ -42,6 +42,60 @@ class AppTheme {
   static const Color themeAccentMedium = Color(0xFFA3A3A3);   // Medium Silver
   static const Color themeAccentMuted = Color(0xFF737373);    // Charcoal Gray
 
+  // DevWidgets Accents (Used for status pills and telemetry indicators)
+  static const Color themeAccentBlue = Color(0xFF38BDF8);
+  static const Color themeAccentGreen = Color(0xFF00B8A3);
+  static const Color themeAccentAmber = Color(0xFFFFA116);
+  static const Color themeAccentRed = Color(0xFFEF4743);
+
+  // Background Gradient matching project_dev_android_widgets bgGradient
+  static const LinearGradient bgGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [themeBgTop, themeBgMid, themeBgBottom],
+  );
+
+  static BoxDecoration cardDecoration({
+    double radius = 22.0,
+    Color bg = themeCardBg,
+    Color border = themeCardBorder,
+    List<BoxShadow>? shadows,
+  }) {
+    return BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: border, width: 1.0),
+      boxShadow: shadows ??
+          const [
+            BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4)),
+          ],
+    );
+  }
+
+  static BoxDecoration innerBoxDecoration({
+    double radius = 14.0,
+    Color bg = themeInnerBoxBg,
+    Color border = themeInnerBoxBorder,
+  }) {
+    return BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: border, width: 1.0),
+    );
+  }
+
+  static BoxDecoration pillDecoration({
+    double radius = 10.0,
+    Color bg = themePillBg,
+    Color border = themePillBorder,
+  }) {
+    return BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: border, width: 1.0),
+    );
+  }
+
   // Compatibility aliases
   static const Color bgMain = themeBgDark;
   static const Color bgCard = themeCardBg;
