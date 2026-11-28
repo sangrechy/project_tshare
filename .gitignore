@@ -1,42 +1,33 @@
-# Dependencies
-node_modules/
+# Flutter / Dart build artifacts
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+*.pub
+*.pub-cache
 
-# Python cache & artifacts
-__pycache__/
-*.py[cod]
-*$py.class
-*.pyc
+# Cross-platform IDE and editor files
+.idea/
+*.iml
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
 
-# Local storage and user-transferred content
-uploads/*
-!uploads/.gitkeep
-files/*
-!files/.gitkeep
-
-# Large media files
-*.mp4
-*.mkv
-*.avi
-*.zip
-*.tar.gz
-!share_by_ethernet_tool/v1.zip
-!share_by_ethernet_tool/v2.zip
-
-# Logs and runtime states
-*.log
-npm-debug.log*
-*.json.state
-*.cert
-
-# Environment & OS files
-.env
+# OS generated files
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
 Thumbs.db
 
-# Databases & Runtime Leases
+# Runtime staging, temporary files & logs
+*.log
 *.db
-share_lease.json
-tshare_history.db
 .tshare_*
 *.tshare_state*
-
