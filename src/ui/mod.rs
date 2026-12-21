@@ -1,12 +1,12 @@
 pub mod theme;
 
+use crate::debugger::{self, DebugStepStatus};
 use crate::models::{
     AppTab, ConnectionMedium, HashMode, ManifestOffer, TransferAction, TransferStatus,
     TCP_TRANSFER_PORT, UDP_DISCOVERY_PORT,
 };
-use crate::net::{
-    discovery, http_server, is_valid_ipv4, receiver, sender,
-};
+use crate::net::{discovery, http_server, is_valid_ipv4, receiver, sender};
+use crate::settings_backup;
 use crate::state::SharedState;
 use crate::verify;
 use chrono::Local;
@@ -59,6 +59,72 @@ impl eframe::App for TShareApp {
                 self.render_topbar(ui);
             });
 
+        // 1b. MID-RUN / CRASH RECOVERY BANNER (if previous session stopped mid-run)
+        let show_recovery = self.state.lock().unwrap().session_recovered_dirty;
+        if show_recovery {
+            egui::TopBottomPanel::top("recovery_banner")
+                .exact_height(34.0)
+                .frame(
+                    egui::Frame::none()
+                        .fill(Color32::from_rgb(36, 24, 6))
+                        .stroke(Stroke::new(1.0_f32, theme::AMBER))
+                        .inner_margin(egui::Margin::symmetric(14.0, 4.0)),
+                )
+                .show(ctx, |ui| {
+                    ui.horizontal_centered(|ui| {
+                        ui.label(
+                            RichText::new(
+                                "PREVIOUS SESSION STOPPED MID-RUN — SETTINGS BACKUP READY FOR RESTORE",
+                            )
+                            .monospace()
+                            .strong()
+                            .size(11.0)
+                            .color(theme::AMBER),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui
+                                .button(
+                                    RichText::new("DISMISS")
+                                        .monospace()
+                                        .size(10.5)
+                                        .color(theme::TEXT_DIM),
+                                )
+                                .clicked()
+                            {
+                                self.state.lock().unwrap().session_recovered_dirty = false;
+                                settings_backup::clear_session_dirty();
+                            }
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new("↺ RESTORE BACKUP")
+                                            .monospace()
+                                            .strong()
+                                            .size(10.5)
+                                            .color(theme::GREEN),
+                                    )
+                                    .fill(theme::BG_CARD_SELECTED)
+                                    .stroke(Stroke::new(1.0_f32, theme::GREEN)),
+                                )
+                                .clicked()
+                            {
+                                match debugger::restore_from_backup(&self.state) {
+                                    Ok(ts) => {
+                                        self.port_input =
+                                            self.state.lock().unwrap().target_port.to_string();
+                                        self.set_toast(
+                                            format!("Restored settings from backup ({})", ts),
+                                            theme::GREEN,
+                                        );
+                                    }
+                                    Err(e) => self.set_toast(e, theme::RED),
+                                }
+                            }
+                        });
+                    });
+                });
+        }
+
         // 2. FOOTER BAR (NetVision V3 style)
         egui::TopBottomPanel::bottom("footer")
             .exact_height(28.0)
@@ -77,7 +143,18 @@ impl eframe::App for TShareApp {
             AppTab::Share => self.render_share_tab(ctx),
             AppTab::Server => self.render_server_tab(ctx),
             AppTab::Verify => self.render_verify_tab(ctx),
+            AppTab::Debug => self.render_debug_tab(ctx),
             AppTab::Settings => self.render_settings_tab(ctx),
+        }
+    }
+
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        debugger::stop_auto_debug(&self.state);
+        receiver::stop_receiver_server(&self.state);
+        http_server::stop_http_server(&self.state);
+        discovery::stop_discovery(&self.state);
+        if let Ok(s) = self.state.lock() {
+            s.cancel_flag.store(true, Ordering::Relaxed);
         }
     }
 }
@@ -120,11 +197,12 @@ impl TShareApp {
 
             ui.add_space(16.0);
 
-            // Simple 4-tab navigation
+            // Simple 5-tab navigation
             let tabs = [
                 (AppTab::Share, "P2P SHARE"),
                 (AppTab::Server, "LAN SERVER"),
                 (AppTab::Verify, "VERIFY"),
+                (AppTab::Debug, "AUTO DEBUG"),
                 (AppTab::Settings, "SETTINGS"),
             ];
 
@@ -787,6 +865,10 @@ impl TShareApp {
                                 );
                             } else {
                                 self.status_toast = None;
+                                let _ = debugger::backup_current_settings(
+                                    &self.state,
+                                    "before_send_transfer",
+                                );
                                 sender::spawn_send_transfer(self.state.clone());
                             }
                         }
@@ -821,6 +903,10 @@ impl TShareApp {
                             if recv_on {
                                 receiver::stop_receiver_server(&self.state);
                             } else {
+                                let _ = debugger::backup_current_settings(
+                                    &self.state,
+                                    "before_start_receiver",
+                                );
                                 let port = self.state.lock().unwrap().target_port;
                                 receiver::start_receiver_server(self.state.clone(), port);
                             }
@@ -1159,6 +1245,10 @@ impl TShareApp {
                                 if running {
                                     http_server::stop_http_server(&self.state);
                                 } else {
+                                    let _ = debugger::backup_current_settings(
+                                        &self.state,
+                                        "before_start_http_server",
+                                    );
                                     http_server::start_http_server(self.state.clone());
                                 }
                             }
@@ -1627,6 +1717,333 @@ impl TShareApp {
                             );
                         });
                     }
+                });
+
+                ui.add_space(12.0);
+
+                // Settings Backup & Restore Card
+                let (has_backup, last_bk) = {
+                    let s = self.state.lock().unwrap();
+                    (s.has_backup, s.last_backup_time.clone())
+                };
+                theme::card_frame().show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.vertical(|ui| {
+                            ui.label(
+                                RichText::new("SETTINGS BACKUP & CRASH-SAFE RESTORE")
+                                    .monospace()
+                                    .strong()
+                                    .size(13.0)
+                                    .color(theme::GREEN),
+                            );
+                            ui.label(
+                                RichText::new(format!(
+                                    "BACKUP FILE: {}",
+                                    settings_backup::backup_file_path().display()
+                                ))
+                                .monospace()
+                                .size(10.5)
+                                .color(theme::CYAN),
+                            );
+                            ui.label(
+                                RichText::new(match &last_bk {
+                                    Some(ts) => format!("LAST BACKUP: {}", ts),
+                                    None => "LAST BACKUP: None yet (created automatically before every run)".into(),
+                                })
+                                .monospace()
+                                .size(10.5)
+                                .color(theme::TEXT_DIM),
+                            );
+                        });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui
+                                .add_enabled(
+                                    has_backup,
+                                    egui::Button::new(
+                                        RichText::new("↺ RESTORE BACKUP")
+                                            .monospace()
+                                            .strong()
+                                            .size(11.5)
+                                            .color(theme::AMBER),
+                                    )
+                                    .fill(theme::BG_CARD_SELECTED)
+                                    .stroke(Stroke::new(1.0_f32, theme::AMBER)),
+                                )
+                                .clicked()
+                            {
+                                match debugger::restore_from_backup(&self.state) {
+                                    Ok(ts) => {
+                                        self.port_input =
+                                            self.state.lock().unwrap().target_port.to_string();
+                                        self.set_toast(
+                                            format!("Settings restored from backup ({})", ts),
+                                            theme::GREEN,
+                                        );
+                                    }
+                                    Err(e) => self.set_toast(e, theme::RED),
+                                }
+                            }
+                            if ui
+                                .button(
+                                    RichText::new("BACKUP NOW")
+                                        .monospace()
+                                        .strong()
+                                        .size(11.5)
+                                        .color(theme::GREEN),
+                                )
+                                .clicked()
+                            {
+                                match debugger::backup_current_settings(&self.state, "manual") {
+                                    Ok(ts) => self.set_toast(
+                                        format!("Manual backup saved ({})", ts),
+                                        theme::GREEN,
+                                    ),
+                                    Err(e) => self.set_toast(e, theme::RED),
+                                }
+                            }
+                        });
+                    });
+                });
+            });
+    }
+
+    // =========================================================================
+    // TAB 5: AUTO DEBUG ALL SETTINGS + STOP + CRASH-SAFE RESTORE
+    // =========================================================================
+    fn render_debug_tab(&mut self, ctx: &egui::Context) {
+        egui::CentralPanel::default()
+            .frame(
+                egui::Frame::none()
+                    .fill(theme::BG)
+                    .inner_margin(egui::Margin::same(16.0)),
+            )
+            .show(ctx, |ui| {
+                // Toast feedback
+                if let Some((msg, color)) = &self.status_toast {
+                    let msg_clone = msg.clone();
+                    let col = *color;
+                    egui::Frame::none()
+                        .fill(theme::BG_CARD)
+                        .stroke(Stroke::new(1.0_f32, col))
+                        .rounding(Rounding::same(2.0))
+                        .inner_margin(egui::Margin::symmetric(10.0, 6.0))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.label(RichText::new(msg_clone).monospace().size(11.5).color(col));
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        if ui.small_button("X").clicked() {
+                                            self.status_toast = None;
+                                        }
+                                    },
+                                );
+                            });
+                        });
+                    ui.add_space(8.0);
+                }
+
+                let (debug_running, has_backup, last_bk, steps) = {
+                    let s = self.state.lock().unwrap();
+                    (
+                        s.debug_running,
+                        s.has_backup,
+                        s.last_backup_time.clone(),
+                        s.debug_steps.clone(),
+                    )
+                };
+
+                // Top Control Strip: AUTO DEBUG ALL | STOP | RESTORE BACKUP
+                theme::card_frame().show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.vertical(|ui| {
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    RichText::new("AUTOMATIC SETTINGS DEBUGGER & RECOVERY")
+                                        .monospace()
+                                        .strong()
+                                        .size(13.0)
+                                        .color(theme::GREEN),
+                                );
+                                theme::badge(
+                                    ui,
+                                    if debug_running { "RUNNING" } else { "READY" },
+                                    if debug_running {
+                                        theme::CYAN
+                                    } else {
+                                        theme::GREEN
+                                    },
+                                );
+                            });
+                            ui.label(
+                                RichText::new(
+                                    "Automatically backs up all settings BEFORE running. Safe to STOP mid-run and RESTORE anytime.",
+                                )
+                                .monospace()
+                                .size(11.0)
+                                .color(theme::TEXT_DIM),
+                            );
+                            ui.label(
+                                RichText::new(format!(
+                                    "BACKUP: {} ({})",
+                                    last_bk.as_deref().unwrap_or("Will auto-create on start"),
+                                    settings_backup::backup_file_path().display()
+                                ))
+                                .monospace()
+                                .size(10.5)
+                                .color(theme::CYAN),
+                            );
+                        });
+
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            // RESTORE BUTTON (always available when backup exists, even if stopped mid-run)
+                            if ui
+                                .add_enabled(
+                                    has_backup,
+                                    egui::Button::new(
+                                        RichText::new("↺ RESTORE")
+                                            .monospace()
+                                            .strong()
+                                            .size(12.0)
+                                            .color(theme::AMBER),
+                                    )
+                                    .fill(theme::BG_CARD_SELECTED)
+                                    .stroke(Stroke::new(1.0_f32, theme::AMBER)),
+                                )
+                                .clicked()
+                            {
+                                match debugger::restore_from_backup(&self.state) {
+                                    Ok(ts) => {
+                                        self.port_input =
+                                            self.state.lock().unwrap().target_port.to_string();
+                                        self.set_toast(
+                                            format!("Settings restored from backup ({})", ts),
+                                            theme::GREEN,
+                                        );
+                                    }
+                                    Err(e) => self.set_toast(e, theme::RED),
+                                }
+                            }
+
+                            // STOP BUTTON (halts mid-run cleanly)
+                            if ui
+                                .add_enabled(
+                                    debug_running,
+                                    egui::Button::new(
+                                        RichText::new("■ STOP")
+                                            .monospace()
+                                            .strong()
+                                            .size(12.0)
+                                            .color(theme::RED),
+                                    )
+                                    .fill(theme::BG_CARD_SELECTED)
+                                    .stroke(Stroke::new(1.0_f32, theme::RED)),
+                                )
+                                .clicked()
+                            {
+                                debugger::stop_auto_debug(&self.state);
+                                self.set_toast(
+                                    "Stopping auto-debug... Backup is safe — click RESTORE anytime.",
+                                    theme::AMBER,
+                                );
+                            }
+
+                            // AUTO DEBUG ALL BUTTON
+                            if ui
+                                .add_enabled(
+                                    !debug_running,
+                                    egui::Button::new(
+                                        RichText::new("▶ AUTO DEBUG ALL")
+                                            .monospace()
+                                            .strong()
+                                            .size(12.0)
+                                            .color(theme::GREEN),
+                                    )
+                                    .fill(theme::BG_CARD_SELECTED)
+                                    .stroke(Stroke::new(1.0_f32, theme::GREEN)),
+                                )
+                                .clicked()
+                            {
+                                self.status_toast = None;
+                                debugger::start_auto_debug(self.state.clone());
+                            }
+                        });
+                    });
+                });
+
+                ui.add_space(12.0);
+
+                // Diagnostic Steps Table
+                theme::card_frame().show(ui, |ui| {
+                    ui.label(
+                        RichText::new("DIAGNOSTIC CHECKLIST")
+                            .monospace()
+                            .strong()
+                            .size(11.5)
+                            .color(theme::TEXT_DIM),
+                    );
+                    ui.add_space(8.0);
+                    for step in steps {
+                        let col = match step.status {
+                            DebugStepStatus::Pass => theme::GREEN,
+                            DebugStepStatus::Fixed => theme::CYAN,
+                            DebugStepStatus::Running => theme::CYAN,
+                            DebugStepStatus::Warn => theme::AMBER,
+                            DebugStepStatus::Fail => theme::RED,
+                            DebugStepStatus::Stopped => theme::AMBER,
+                            DebugStepStatus::Pending => theme::TEXT_DIM,
+                        };
+                        ui.horizontal(|ui| {
+                            theme::badge(ui, step.status.label(), col);
+                            ui.add_space(8.0);
+                            ui.label(
+                                RichText::new(format!("{:<38}", step.name))
+                                    .monospace()
+                                    .strong()
+                                    .size(11.5)
+                                    .color(theme::TEXT),
+                            );
+                            ui.label(
+                                RichText::new(&step.detail)
+                                    .monospace()
+                                    .size(11.0)
+                                    .color(col),
+                            );
+                        });
+                        ui.add_space(4.0);
+                    }
+                });
+
+                ui.add_space(12.0);
+
+                // Rolling Debug Terminal Log
+                theme::card_frame().show(ui, |ui| {
+                    ui.label(
+                        RichText::new("LIVE DIAGNOSTIC LOG")
+                            .monospace()
+                            .strong()
+                            .size(11.0)
+                            .color(theme::TEXT_DIM),
+                    );
+                    ui.add_space(4.0);
+                    let logs: Vec<String> = self.state.lock().unwrap().logs.iter().cloned().collect();
+                    egui::ScrollArea::vertical()
+                        .id_salt("debug_logs_scroll")
+                        .stick_to_bottom(true)
+                        .show(ui, |ui| {
+                            for line in logs {
+                                let col = if line.contains("FAIL") || line.contains("error") {
+                                    theme::RED
+                                } else if line.contains("RESTORED") || line.contains("COMPLETE") {
+                                    theme::GREEN
+                                } else if line.contains("stopped") || line.contains("NOTICE") {
+                                    theme::AMBER
+                                } else {
+                                    theme::TEXT
+                                };
+                                ui.label(RichText::new(line).monospace().size(11.0).color(col));
+                            }
+                        });
                 });
             });
     }

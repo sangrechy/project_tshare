@@ -39,8 +39,13 @@ No Flutter engine, no Node.js, no Python, no browser runtime — just a single p
 * **Chunked Streaming Hashing:** Compares original and received files in 512 KB chunks without loading large files into RAM.
 * **Instant Verdict:** Displays `MATCH` / `MISMATCH`, full 64-character hex SHA-256 digests, byte sizes, and elapsed duration.
 
+### 🛠️ Automatic Settings Debugger & Crash-Safe Backup/Restore (`AUTO DEBUG`)
+* **Mandatory Pre-Flight Backup:** Automatically creates an atomic JSON settings backup (`tshare_settings_backup.json`) before every `AUTO DEBUG`, P2P transfer, Receiver start, or LAN HTTP Server start.
+* **7-Step Live Auto-Debug + `STOP`:** Checks & auto-fixes storage directories, network adapter/IPv4, TCP/UDP/HTTP port binds, live loopback SHA-256 P2P transfer, HTTP path-traversal guard, and OS firewall status — with an instant **`■ STOP`** button to halt mid-run safely.
+* **Crash / Mid-Run `↺ RESTORE`:** Even if stopped in the middle or killed unexpectedly, TShare detects the unfinished session on next launch and lets you click **`↺ RESTORE BACKUP`** to revert all settings cleanly.
+
 ### 🖥️ Simple NetVision-Style Native UI
-* **Zero-Clutter Cyber-Terminal Layout:** Topbar (status dot, 4 tabs, local IP, 24h clock), Left Control Sidebar, Main Workspace + Rolling Protocol Terminal Log, and live Footer Bar.
+* **Zero-Clutter Cyber-Terminal Layout:** Topbar (status dot, 5 tabs, local IP, 24h clock), Left Control Sidebar, Main Workspace + Rolling Protocol Terminal Log, and live Footer Bar.
 
 ---
 
@@ -51,11 +56,15 @@ project_tshare/
 ├── .github/workflows/
 │   └── build.yml               # Automated Linux & Windows portable binary CI
 ├── Cargo.toml                  # Release profile (opt-level=3, LTO, strip)
+├── launch_linux.sh             # 1-Click Linux launcher (auto-builds if needed)
+├── launch_windows.bat          # 1-Click Windows launcher (auto-builds if needed)
 ├── README.md                   # Master documentation (this file)
 └── src/
     ├── main.rs                 # eframe native window entrypoint
     ├── models.rs               # Core data types & protocol constants
     ├── state.rs                # Shared Arc<Mutex<AppState>> & rolling log buffer
+    ├── settings_backup.rs      # Crash-safe atomic backup/restore & dirty-session lock
+    ├── debugger.rs             # 7-step automatic settings debugger with mid-run STOP
     ├── verify.rs               # Threaded chunked SHA-256 pairwise verifier
     ├── net/
     │   ├── mod.rs              # Local IPv4 detection, IPv4 validation, default dirs
@@ -66,14 +75,22 @@ project_tshare/
     │   └── http_server.rs      # Embedded pure-Rust HTTP/1.1 LAN file server
     └── ui/
         ├── theme.rs            # NetVision V3 cyber-terminal theme & helpers
-        └── mod.rs              # 4-tab native egui interface + pure-Rust QR painter
+        └── mod.rs              # 5-tab native egui interface + pure-Rust QR painter
 ```
 
 ---
 
-## 🚀 Building & Running From Source
+## 🚀 Building & Running
 
-### 📋 Prerequisites
+### ⚡ 1-Click Launchers
+* **Linux:**
+  ```bash
+  chmod +x launch_linux.sh
+  ./launch_linux.sh
+  ```
+* **Windows:** Double-click `launch_windows.bat`
+
+### 📋 Prerequisites (If Building From Source)
 * [Rust toolchain](https://rustup.rs/) (`cargo` & `rustc`)
 * **Linux (Fedora):**
   ```bash
@@ -84,7 +101,7 @@ project_tshare/
   sudo apt install libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev
   ```
 
-### 🛠️ Build & Run
+### 🛠️ Manual Build & Run
 ```bash
 # Run all unit & loopback integration tests
 cargo test

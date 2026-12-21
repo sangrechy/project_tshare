@@ -12,6 +12,7 @@ pub enum AppTab {
     Share,
     Server,
     Verify,
+    Debug,
     Settings,
 }
 

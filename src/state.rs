@@ -1,3 +1,4 @@
+use crate::debugger::{default_debug_steps, DebugStep};
 use crate::models::{
     AuditResult, ConnectionMedium, FileItem, HashMode, ManifestOffer, PeerDevice, TransferAction,
     TransferStatus, HTTP_PORTAL_PORT, TCP_TRANSFER_PORT,
@@ -6,6 +7,7 @@ use crate::net::{
     default_download_dir, default_shared_dir, default_uploads_dir, get_hostname,
     get_primary_local_ip,
 };
+use crate::settings_backup::{self, SettingsSnapshot};
 use chrono::Local;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -69,6 +71,14 @@ pub struct AppState {
     pub verify_progress: f32,
     pub verify_result: Option<AuditResult>,
 
+    // Auto-Debugger & Settings Backup state
+    pub debug_running: bool,
+    pub debug_stop: Arc<AtomicBool>,
+    pub debug_steps: Vec<DebugStep>,
+    pub has_backup: bool,
+    pub last_backup_time: Option<String>,
+    pub session_recovered_dirty: bool,
+
     // Terminal logs
     pub logs: VecDeque<String>,
 }
@@ -78,6 +88,11 @@ impl AppState {
         let shared_dir = default_shared_dir();
         let uploads_dir = default_uploads_dir();
         let download_dir = default_download_dir();
+        let existing_backup = settings_backup::load_backup().ok();
+        let has_backup = existing_backup.is_some();
+        let last_backup_time = existing_backup.as_ref().map(|b| b.saved_at.clone());
+        let dirty = settings_backup::is_session_dirty();
+
         let mut s = Self {
             hostname: get_hostname(),
             local_ip: get_primary_local_ip(),
@@ -118,6 +133,12 @@ impl AppState {
             verify_running: false,
             verify_progress: 0.0,
             verify_result: None,
+            debug_running: false,
+            debug_stop: Arc::new(AtomicBool::new(false)),
+            debug_steps: default_debug_steps(),
+            has_backup,
+            last_backup_time,
+            session_recovered_dirty: dirty && has_backup,
             logs: VecDeque::with_capacity(512),
         };
         s.refresh_hosted_files();
@@ -125,7 +146,40 @@ impl AppState {
             "TShare Native Engine ready — host={} ip={}",
             s.hostname, s.local_ip
         ));
+        if s.session_recovered_dirty {
+            s.log(
+                "NOTICE: Previous session stopped mid-run — settings backup is available (click RESTORE BACKUP).",
+            );
+        }
         s
+    }
+
+    pub fn to_snapshot(&self) -> SettingsSnapshot {
+        SettingsSnapshot {
+            saved_at: SettingsSnapshot::now_timestamp(),
+            download_dir: self.download_dir.clone(),
+            shared_dir: self.shared_dir.clone(),
+            uploads_dir: self.uploads_dir.clone(),
+            allow_uploads: self.allow_uploads,
+            auto_accept: self.auto_accept,
+            hash_mode: self.hash_mode,
+            target_ip: self.target_ip.clone(),
+            target_port: self.target_port,
+            server_port: self.server_port,
+        }
+    }
+
+    pub fn apply_snapshot(&mut self, snap: &SettingsSnapshot) {
+        self.download_dir = snap.download_dir.clone();
+        self.shared_dir = snap.shared_dir.clone();
+        self.uploads_dir = snap.uploads_dir.clone();
+        self.allow_uploads = snap.allow_uploads;
+        self.auto_accept = snap.auto_accept;
+        self.hash_mode = snap.hash_mode;
+        self.target_ip = snap.target_ip.clone();
+        self.target_port = snap.target_port;
+        self.server_port = snap.server_port;
+        self.refresh_hosted_files();
     }
 
     pub fn log(&mut self, msg: impl Into<String>) {
