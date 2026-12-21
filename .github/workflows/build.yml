@@ -1,0 +1,44 @@
+name: Build TShare (Linux & Windows Portable)
+
+on:
+  push:
+    branches: [ main ]
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux GUI dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev
+      - name: Run unit tests
+        run: cargo test
+      - name: Build Linux release binary
+        run: cargo build --release
+      - name: Package Linux binary
+        run: cp target/release/tshare tshare-linux-x86_64 && chmod +x tshare-linux-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tshare-linux-x86_64
+          path: tshare-linux-x86_64
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run unit tests
+        run: cargo test
+      - name: Build Windows release executable
+        run: cargo build --release
+      - name: Package Windows executable
+        shell: pwsh
+        run: Copy-Item target/release/tshare.exe tshare-windows-x86_64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tshare-windows-x86_64.exe
+          path: tshare-windows-x86_64.exe
