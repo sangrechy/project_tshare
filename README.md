@@ -5,6 +5,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/sangrechy/project_tshare/actions/workflows/cargo-test.yml">
+    <img src="https://github.com/sangrechy/project_tshare/actions/workflows/cargo-test.yml/badge.svg" alt="Cargo Test"/>
+  </a>
+  <a href="https://github.com/sangrechy/project_tshare/actions/workflows/build.yml">
+    <img src="https://github.com/sangrechy/project_tshare/actions/workflows/build.yml/badge.svg" alt="Build Portable Binaries"/>
+  </a>
   <img src="https://img.shields.io/badge/Rust-2021-orange?logo=rust" alt="Rust"/>
   <img src="https://img.shields.io/badge/UI-egui%20%2F%20eframe-00ff88" alt="egui"/>
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-black" alt="Platforms"/>
